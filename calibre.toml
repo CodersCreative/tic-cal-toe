@@ -1,0 +1,15 @@
+no-std = false
+
+[package]
+name = "tic-cal-toe"
+description = ""
+version = ""
+authors = []
+calibre = ""
+readme = ""
+homepage = ""
+src = ""
+repository = ""
+license = ""
+
+[vm]
