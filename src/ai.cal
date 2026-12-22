@@ -1,51 +1,108 @@
 import (Player, Board) from board;
+import * from std::async;
 
 const WIN_POINTS := 1;
+const DEPTH := 6;
 
 impl Board {
-	const best_move :=
-		fn(
-			self : Self.mut,
-			player : Player
-		) -> int? => {
-			let (mut best_index, mut best_score) := (none, INT_MAX if player is .X else -INT_MAX);
-
-			for index in self.get_available_indexes() => {
-				self.board[index]! := player;
-				let score := self.minimax(player);
-				self.board[index]! := Player.None;
-
-				best_score := best_score.max(score) if player is .X else best_score.min(score);
-				if best_score = score => best_index := some(index);
-			};
-
-			return best_index;
-		};
-
 	const minimax :=
-		fn(
-			self : Self.mut,
-			player : Player
-		) -> int => {
+		fn(self : Self.mut, player : Player, depth mut alpha mut beta : int) -> int => {
 			let winner := self.get_winner();
 
 			match winner {
-				.X => return WIN_POINTS,
-				.O => return -WIN_POINTS,
+				.X => return WIN_POINTS + depth,
+				.O => return -WIN_POINTS - depth,
 				.None if self.is_full() => return 0,
-				_ if player is .None => return 0
+				_ if depth <= 0 => return 0,
+				_ if player is .None => return 0,
+				_ => {}
 			};
 
 			let mut best_score := INT_MAX if player is .X else -INT_MAX;
 
 			for index in self.get_available_indexes() => {
 				self.board[index]! := player;
-				let score := self.minimax(player.opposite());
+				let score := self.minimax(
+					player.opposite(),
+					depth - 1,
+					alpha,
+					beta
+				);
 				self.board[index]! := Player.None;
 
-				best_score := best_score.max(score) if player is .X else best_score.min(score);
+				if player is .X => {
+					best_score := best_score.max(score);
+					alpha := alpha.max(best_score);
+				} else => {
+					best_score := best_score.min(score);
+					beta := beta.min(best_score);
+				};
+
+				if beta <= alpha => break;
 			};
 
 			return best_score;
+		};
+
+	const best_move :=
+		fn(
+			self : Self,
+			player : Player
+		) -> int? => {
+			let (mut best_index, mut best_score) := (none, INT_MAX if player is .X else -INT_MAX);
+
+			let available := self.get_available_indexes();
+
+			let mut available_len := match available.len() {
+				0 => return none,
+				1 => return available[0],
+				let x => emit x
+			};
+
+			let mut bests := Channel:<<int, int>>.new();
+			let mut wg := WaitGroup.new();
+			defer wg.wait();
+
+			const best_move_worker := fn(
+				mut board : Board,
+				player : Player,
+				index : int,
+				bests : Channel:<<int, int>>.mut
+			) => {
+				board.board[index]! := player;
+				let score := board.minimax(
+					player,
+					DEPTH,
+					-INT_MAX,
+					INT_MAX
+				);
+				board.board[index]! := Player.None;
+
+				emit bests <- (index, score);
+			};
+
+			for index in available => wg.join(spawn best_move_worker(
+				self,
+				player,
+				index,
+				bests.mut
+			));
+
+			let mut received := 0;
+
+			for => select {
+				value <- bests => {
+					received += 1;
+
+					best_score :=
+						best_score.max(value.1) if player is .X else best_score.min(value.1);
+					if best_score = value.1 => best_index := some(value.0);
+				},
+				_ => {
+					if bests.closed() || received >= available_len => break;
+				}
+			};
+
+			return best_index;
 		};
 };
