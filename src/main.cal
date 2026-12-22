@@ -28,7 +28,7 @@ const main :=
 				std::console::clear();
 				print(board);
 
-				if player is .X && ais.0 || player is .O && ais.1 => {
+				if (player is .X && ais.0) || (player is .O && ais.1) => {
 					if let .Some : let index <- board.best_move(player) => board.board[index] := player;
 				} else => board.set_user_input(player);
 

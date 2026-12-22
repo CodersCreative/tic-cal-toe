@@ -70,12 +70,18 @@ impl Board {
 
 	const get_winner :=
 		fn(self : Self) -> Player => {
+			// Board:
+			// 0 1 2
+			// 3 4 5
+			// 6 7 8
 			for y in list:<int>[x * 3 for x in 3] => {
+				// 0 1 2
 				if !self.board[y]!.is_none() && self.board[y]! = self.board[y + 1]! && self.board[y]! = self.board[y + 2]! => return self.board[y]!;
 			};
 
 			for x in 3 => {
-				if !self.board[x]!.is_none() && self.board[x]! = self.board[x + 1]! && self.board[x]! = self.board[x + 2]! => return self.board[x]!;
+				// 0 3 6
+				if !self.board[x]!.is_none() && self.board[x]! = self.board[x + 3]! && self.board[x]! = self.board[x + 6]! => return self.board[x]!;
 			};
 
 			if !self.board[0]!.is_none() && self.board[0]! = self.board[4]! && self.board[0]! = self.board[8]! => return self.board[0]!;
