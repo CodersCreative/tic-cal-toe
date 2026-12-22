@@ -60,8 +60,6 @@ impl Board {
 			};
 
 			let mut bests := Channel:<<int, int>>.new();
-			let mut wg := WaitGroup.new();
-			defer wg.wait();
 
 			const best_move_worker := fn(
 				mut board : Board,
@@ -70,23 +68,27 @@ impl Board {
 				bests : Channel:<<int, int>>.mut
 			) => {
 				board.board[index]! := player;
+
 				let score := board.minimax(
 					player,
 					DEPTH,
 					-INT_MAX,
 					INT_MAX
 				);
+
 				board.board[index]! := Player.None;
 
 				emit bests <- (index, score);
 			};
 
-			for index in available => wg.join(spawn best_move_worker(
+			let mut wg := spawn for index in available => best_move_worker(
 				self,
 				player,
 				index,
 				bests.mut
-			));
+			);
+
+			defer wg.wait();
 
 			let mut received := 0;
 
@@ -96,6 +98,7 @@ impl Board {
 
 					best_score :=
 						best_score.max(value.1) if player is .X else best_score.min(value.1);
+
 					if best_score = value.1 => best_index := some(value.0);
 				},
 				_ => {
