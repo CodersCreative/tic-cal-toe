@@ -1,41 +1,43 @@
 import std::console;
-import board;
 import (Board, Player) from board;
 import ai;
 
-const get_ais := fn() -> <bool, bool> => {
-  let mut players := false, false;
+const get_ais := fn -> <bool, bool> => {
+	let mut players := (false, false);
 
-  players.0 := "y" in std::console::input("Make player 1 an AI (Y)?  ").lowercase();
-  players.1 := "y" in std::console::input("Make player 2 an AI (Y)?  ").lowercase();
+	players.0 :=
+		"y" in std::console::stdin("Make player 1 an AI (Y)?  ").lowercase();
 
-  return players;
-}
+	players.1 :=
+		"y" in std::console::stdin("Make player 2 an AI (Y)?  ").lowercase();
+
+	return players;
+};
 
 const main := fn => {
-  print(Board.default().get_user_input());
-  for => {
-    let ais := get_ais();
-    let both_ais := ais.0 && ais.1;
-    let mut board := Board.default();
-    let mut player := Player.X;
+	for => {
+		std::console::clear();
+		let ais := get_ais();
+		let both_ais := ais.0 && ais.1;
+		let mut board := Board.default();
+		let mut player := Player.X;
 
-    for !board.is_full() && board.get_winner().is_none() => {
-      std::console::clear();
-      board.print();
-      board.set_user_input(player);
-      player := player.opposite();
-    }
+		for !board.is_full() && board.get_winner().is_none() => {
+			std::console::clear();
+			print(board);
+			board.set_user_input(player);
+			player := player.opposite();
+		};
 
-    std::console::clear();
-    print(board);
+		std::console::clear();
+		print(board);
 
-    match board.get_winner() {
-      .X => print("Player X Won!"),
-      .O => print("Player O Won!"),
-      _ => print("Tie!"),
-    }
+		match board.get_winner() {
+			.X => print("Player X Won!"),
+			.O => print("Player O Won!"),
+			_ => print("Tie!")
+		};
 
-    if "q" in std::console::input("Quit (Q)? ").lowercase() => break;
-  }
+		if "q" in std::console::stdin("Quit (Q)? ").lowercase() => break;
+	};
 };

@@ -1,104 +1,103 @@
 import std::console;
 
 type Player := enum {
-  @default
-  None,
-  X,
-  O
-}
+	@default
+	None,
+	X,
+	O
+};
 
 impl Player {
-  const opposite := fn match &Self -> Self {
-    .X => return Player.O,
-    .O => return Player.X,
-    _ => return Player.None,
-  }
-  
-  const is_none := fn match &Self -> bool {
-    .None => return true,
-    _ => return false,
-  };
-}
+	const opposite := fn match Self -> Self {
+		.X => return Player.O,
+		.O => return Player.X,
+		_ => return Player.None
+	};
 
-impl Display for Player {
-  const display := fn match &Self -> str {
-    .None => return " ",
-    .X => return "X",
-    .O => return "O",
-  } 
-}
+	const is_none := fn match Self -> bool {
+		.None => return true,
+		_ => return false
+	};
+};
+
+@overload("as") fn match Player -> null!str {
+	.None => return ok(" "),
+	.X => return ok("X"),
+	.O => return ok("O")
+};
 
 @default
 type Board := struct {
-  board : list:<Player> = [Player.None; 9]
-}
+	board : list:<Player> = [Player.None for 9]
+};
 
 impl Board {
-  const get_pos := fn(x y: int) -> int => return y * 3 + x;
+	const get_pos := fn(x y : int) -> int => return y * 3 + x;
 
-  const get_pos_player := fn(self : &Self, x y : int) -> Player => return self.Board[Board.get_pos(x, y)]; 
+	const get_pos_player := fn(self : Self, x y : int) -> Player =>
+		return self.Board[Board.get_pos(x, y)]!;
 
-  const get_user_input := fn(self : &Self) -> int => {
-    let x, y, index := -1, -1, 0;
-    let tried := false;
-        
-    for x < 0 || y < 0 || x > 3 || y > 3 || self.board.len() < index || index < 0 || !self.board[index].is_none() => {
-      std::console::clear();
-      
-      if tried => print("Try Again...");
-      tried := true;
+	const get_user_input :=
+		fn(self : Self) -> int => {
+			let (mut x, mut y, mut index) := (-1, -1, 0);
+			let mut tried := false;
 
-      if let .Ok : val <- std::console::input("Enter x position (min = 1, max = 3): ") as int => x := val;
-      if let .Ok : val <- std::console::input("Enter y: ") as int => y := val;
+			for x < 0 || y < 0 || x > 3 || y > 3 || self.board.len() < index || index < 0 || !self.board[index]!.is_none() => {
+				if tried => print("Try Again...");
+				tried := true;
 
-      y -= 1;
-      x -= 1;
-      index := Board.get_pos(x, y);
-    }
+				if let .Ok : let val <- std::console::stdin("Enter x position (min = 1, max = 3): ") as int => x := val;
 
-    return index;
-  }
+				if let .Ok : let val <- std::console::stdin("Enter y: ") as int => y := val;
 
-  const set_user_input := fn(self : &mut Self, player : Player) => {
-    self.board[self.get_user_input()] := player;
-  }
+				y -= 1;
+				x -= 1;
+				index := Board.get_pos(x, y);
+				print(fmt"x = {x}, y = {y}, index = {index}");
+			};
 
-  const is_full := fn(self : &Self) -> bool => {
-    for pos in self.board => if pos = Player.None => return false;
-    return true;
-  }
+			return index;
+		};
 
-  const get_winner := fn(self : &Self) -> Player => {
-    for y in [x * 3 for x in 0..3] =>
-      if !self.board[y].is_none() && self.board[y] = self.board[y+1] && self.board[y] = self.board[y+2] =>
-        return self.board[y];
+	const set_user_input := fn(self : Self.mut, player : Player) =>
+		self.board[self.get_user_input()] := player;
 
-    for x in 0..3 =>
-      if !self.board[x].is_none() && self.board[x] = self.board[x+1] && self.board[x] = self.board[x+2] =>
-        return self.board[x];
+	const is_full := fn(self : Self) -> bool => {
+		for pos in self.board => {
+			if pos = Player.None => return false;
+		};
+		return true;
+	};
 
-    if !self.board[0].is_none() && self.board[0] = self.board[4] && self.board[0] = self.board[8] =>
-      return self.board[0];
+	const get_winner :=
+		fn(self : Self) -> Player => {
+			for y in list:<int>[x * 3 for x in 3] => {
+				if !self.board[y]!.is_none() && self.board[y]! = self.board[y + 1]! && self.board[y]! = self.board[y + 2]! => return self.board[y]!;
+			};
 
-    if !self.board[2].is_none() && self.board[2] = self.board[4] && self.board[2] = self.board[6] =>
-      return self.board[2];
+			for x in 3 => {
+				if !self.board[x]!.is_none() && self.board[x]! = self.board[x + 1]! && self.board[x]! = self.board[x + 2]! => return self.board[x]!;
+			};
 
-    return Player.None;
-  }
-}
+			if !self.board[0]!.is_none() && self.board[0]! = self.board[4]! && self.board[0]! = self.board[8]! => return self.board[0]!;
 
-impl Display for Board {
-  const display := fn(self : &Self) -> str => {
-    out := "+---+---+---+\n";
-    for y in 0..3 => {
-      out &= "| ";
+			if !self.board[2]!.is_none() && self.board[2]! = self.board[4]! && self.board[2]! = self.board[6]! => return self.board[2]!;
 
-      for x in 0..3 => {
-        out &= self.board[Board.get_pos(x, y)].display() & " | ";
-      }
-      
-      out &= "\n+---+---+---+\n";
-    }
-    return out;
-  }
-}
+			return Player.None;
+		};
+};
+
+@overload("as") fn(self : Board) -> null!str => {
+	let mut out := "+---+---+---+\n";
+
+	for y in 3 => {
+		out &= "| ";
+
+		for x in 3 =>
+			out &= self.board[Board.get_pos(x, y)]! & " | ";
+
+		out &= "\n+---+---+---+\n";
+	};
+
+	return ok(out);
+};
