@@ -1,5 +1,6 @@
 import std::console;
 import (Board, Player) from board;
+import Duration from std::time;
 import ai;
 
 const get_ais := fn -> <bool, bool> => {
@@ -14,30 +15,37 @@ const get_ais := fn -> <bool, bool> => {
 	return players;
 };
 
-const main := fn => {
-	for => {
-		std::console::clear();
-		let ais := get_ais();
-		let both_ais := ais.0 && ais.1;
-		let mut board := Board.default();
-		let mut player := Player.X;
+const main :=
+	fn => {
+		for => {
+			std::console::clear();
+			let ais := get_ais();
+			let both_ais := ais.0 && ais.1;
+			let mut board := Board.default();
+			let mut player := Player.X;
 
-		for !board.is_full() && board.get_winner().is_none() => {
+			for !board.is_full() && board.get_winner().is_none() => {
+				std::console::clear();
+				print(board);
+
+				if player is .X && ais.0 || player is .O && ais.1 => {
+					if let .Some : let index <- board.best_move(player) => board.board[index] := player;
+				} else => board.set_user_input(player);
+
+				if both_ais => Duration.from_s(1).sleep();
+
+				player := player.opposite();
+			};
+
 			std::console::clear();
 			print(board);
-			board.set_user_input(player);
-			player := player.opposite();
+
+			match board.get_winner() {
+				.X => print("Player X Won!"),
+				.O => print("Player O Won!"),
+				_ => print("Tie!")
+			};
+
+			if "q" in std::console::stdin("Quit (Q)? ").lowercase() => break;
 		};
-
-		std::console::clear();
-		print(board);
-
-		match board.get_winner() {
-			.X => print("Player X Won!"),
-			.O => print("Player O Won!"),
-			_ => print("Tie!")
-		};
-
-		if "q" in std::console::stdin("Quit (Q)? ").lowercase() => break;
 	};
-};

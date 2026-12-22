@@ -1,0 +1,51 @@
+import (Player, Board) from board;
+
+const WIN_POINTS := 1;
+
+impl Board {
+	const best_move :=
+		fn(
+			self : Self.mut,
+			player : Player
+		) -> int? => {
+			let (mut best_index, mut best_score) := (none, INT_MAX if player is .X else -INT_MAX);
+
+			for index in self.get_available_indexes() => {
+				self.board[index]! := player;
+				let score := self.minimax(player);
+				self.board[index]! := Player.None;
+
+				best_score := best_score.max(score) if player is .X else best_score.min(score);
+				if best_score = score => best_index := some(index);
+			};
+
+			return best_index;
+		};
+
+	const minimax :=
+		fn(
+			self : Self.mut,
+			player : Player
+		) -> int => {
+			let winner := self.get_winner();
+
+			match winner {
+				.X => return WIN_POINTS,
+				.O => return -WIN_POINTS,
+				.None if self.is_full() => return 0,
+				_ if player is .None => return 0
+			};
+
+			let mut best_score := INT_MAX if player is .X else -INT_MAX;
+
+			for index in self.get_available_indexes() => {
+				self.board[index]! := player;
+				let score := self.minimax(player.opposite());
+				self.board[index]! := Player.None;
+
+				best_score := best_score.max(score) if player is .X else best_score.min(score);
+			};
+
+			return best_score;
+		};
+};

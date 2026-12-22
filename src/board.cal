@@ -85,6 +85,10 @@ impl Board {
 
 			return Player.None;
 		};
+
+	const get_available_indexes :=
+		fn(self : Self) -> list:<int> =>
+			return list:<int>[i for (i, x) in self.board as! gen:<Player>.enumerate() if x is .None];
 };
 
 @overload("as") fn(self : Board) -> null!str => {
